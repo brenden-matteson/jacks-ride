@@ -18,7 +18,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // db connect
 const db = new pg.Client({
     user: "postgres",              // default
-    host: "172.21.160.1",
+    host: "172.21.128.1",
     database: "jacksride",      // database
     password: "supergoodpassword",
     port: 5432,
