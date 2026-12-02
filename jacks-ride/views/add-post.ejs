@@ -13,7 +13,7 @@
         </div>
         <div class="form-group" id="select_vehicle">
             <h3>Select a vehicle</h3>
-            <input type="checkbox" required id="vehicle" name="vehicle" value="<%= user.vehicle_color %>,<%= user.vehicle_year %>,<%= user.vehicle_make %>,<%= user.vehicle_model %>">
+            <input type="radio" checked id="vehicle" name="vehicle" value="<%= user.vehicle_color %>,<%= user.vehicle_year %>,<%= user.vehicle_make %>,<%= user.vehicle_model %>">
             <label for="vehicle"><%= user.vehicle_color %> <%= user.vehicle_year %> <%= user.vehicle_make %> <%= user.vehicle_model %></label>
         </div>
         <h3>Required Ride info</h3>

@@ -1,11 +1,13 @@
 <%- include("partials/header.ejs", { pageStylesheet: 'search' }) %>
 
+<script src="/js/search-helper.js" defer></script>
+
 <main class="search-page">
 
     <!-- Search Section -->
     <section class="search-section">
 
-        <form class="search-form" id="searchForm">
+        <form class="search-form" id="searchForm" action="/search" method="post">
 
             <div class="search-bar">
                 <input
@@ -64,7 +66,7 @@
                 </div>
 
                 <div class="filter-group">
-                    <label for="seats">Available Seats</label>
+                    <label for="seats">Minimum Seats Available</label>
                     <input
                         type="number"
                         id="seats"
@@ -90,23 +92,23 @@
                     <fieldset class="payment-method">
                         <legend>Payment Methods</legend>
                             <div class="adjacent-filter payment-checkbox">
-                                <input type="checkbox" id="cash" name="cash" value="false">
+                                <input type="checkbox" id="cash" name="cash" value="cash">
                                 <label for="cash">Cash</label>
                             </div>
                             <div class="adjacent-filter">
-                                <input type="checkbox" id="zelle" name="zelle" value="false">
+                                <input type="checkbox" id="zelle" name="zelle" value="zelle">
                                 <label for="zelle">Zelle</label>
                             </div>
                             <div class="adjacent-filter">
-                                <input type="checkbox" id="venmo" name="venmo" value="false">
+                                <input type="checkbox" id="venmo" name="venmo" value="venmo">
                                 <label for="venmo">Venmo</label>
                             </div>
                             <div class="adjacent-filter">
-                                <input type="checkbox" id="cashapp" name="cashapp" value="false">
+                                <input type="checkbox" id="cashapp" name="cashapp" value="cashapp">
                                 <label for="cashapp">Cashapp</label>
                             </div>
                             <div class="adjacent-filter">
-                                <input type="checkbox" id="other" name="other" value="false">
+                                <input type="checkbox" id="other" name="other" value="other">
                                 <label for="other">Other</label>
                             </div>
                     </fieldset>
@@ -123,7 +125,7 @@
     </section>
 
     <!-- Results Section -->
-    <section class="results-section">
+    <!--<section class="results-section">
 
         <h2>Search Results</h2>
 
@@ -131,49 +133,48 @@
             <p>Search for a ride to see results</p>
         </div>
 
-    </section>
+    </section>-->
+    <% if (locals.filtered_rides) { %>
+        <div class="ride-container">
+            <% filtered_rides.forEach(ride => { %>
+                <div class="ride-object">
+                    <a href="<%= __dirname %><%= ride.ride_id %>/ride">
+                        <h3><%= ride.creator_name %> (<%= ride.creator_username %>)</h3>
+                        <div><%= ride.date_created %> - <%= ride.ride_type %></div>
+                        <h3><%= ride.title %></h3>
+                        <p><%= ride.body %></p>
+                        <div class="tag-container">
+                            <span class="ride-tag"><%= ride.ride_date %></span>
+                            <span class="ride-tag"><%= ride.departure_time %></span>
+                            <% if (ride.ride_type == "Offer") { %>
+                            <span class="ride-tag">$<%= ride.payment_amount %> Requested</span>
+                            <% } %>
+                            <% if (ride.ride_type == "Request") { %>
+                            <span class="ride-tag">Willing to pay $<%= ride.payment_amount %></span>
+                            <% } %>
+                            <span class="ride-tag"><%= ride.one_way_two_way %></span>
+                            <span class="ride-tag"><%= ride.destination %></span>
+                            <span class="ride-tag"><%= ride.pets %></span>
+                            <% if (ride.seats_available) { %>
+                            <span class="ride-tag">Seats: <%= ride.seats_available %></span>
+                            <% } %>
+                        </div>
+                    </a>
+                </div>
+            <% }); %>
+        </div>
+    <% } else { %>
+        <section class="results-section">
+
+            <h2>Search Results</h2>
+
+            <div class="no-results" id="resultsMessage">
+                <p>Search for a ride to see results</p>
+            </div>
+
+        </section>
+    <% } %>
 
 </main>
 
 <%- include("partials/navigation.ejs") %>
-
-<script>
-    const searchForm = document.getElementById('searchForm');
-    const searchInput = document.getElementById('searchInput');
-    const resultsMessage = document.getElementById('resultsMessage');
-
-    searchForm.addEventListener('submit', function(event) {
-        event.preventDefault();
-
-        const searchValue = searchInput.value.trim();
-
-        if (searchValue === '') {
-            resultsMessage.innerHTML = `
-                <p>Please enter a ride or destination to search</p>
-            `;
-            return;
-        }
-
-        resultsMessage.innerHTML = `
-            <p>No rides found matching your search</p>
-        `;
-    });
-
-    // Filter dropdown
-    const filterButton = document.getElementById('filterButton');
-    const filterDropdown = document.getElementById('filterDropdown');
-
-    filterButton.addEventListener('click', function() {
-        filterDropdown.classList.toggle('active');
-    });
-
-    document.addEventListener('click', function(event) {
-        if (
-            !filterDropdown.contains(event.target) &&
-            !filterButton.contains(event.target)
-        ) {
-            filterDropdown.classList.remove('active');
-        }
-    });
-</script>
-

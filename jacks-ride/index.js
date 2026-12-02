@@ -2,7 +2,7 @@ import express from "express";
 import pg from "pg";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
-import { toTitleCase } from "./helper.js";
+import { toTitleCase, format24to12 } from "./helper.js";
 // UNCOMMENT THIS IF NOT USING DATABASE
 // import rides from "./rides.js";
 
@@ -18,7 +18,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // db connect
 const db = new pg.Client({
     user: "postgres",              // default
-    host: "172.21.128.1",
+    host: "172.21.160.1",
     database: "jacksride",      // database
     password: "supergoodpassword",
     port: 5432,
@@ -91,6 +91,126 @@ async function getRides(filter) {
         conditions.push(
             `(LOWER(r.ride_type) LIKE $${idx})`
         );
+    }
+
+    // add filters
+    if (conditions.length > 0) {
+        query += " WHERE " + conditions.join(" AND ");
+    }
+
+    // order by date descending
+    query += " ORDER BY r.ride_date ASC";
+
+    // execute the query
+    const result = await db.query(query, params);
+
+    // return the result
+    return result.rows;
+}
+
+async function searchRides(searchQuery, location, destination, date, time, availableSeats, maximumCost, paymentMethods) {
+    // get each payment method
+    const paymentMethodsList = paymentMethods.trim().split(" ");
+
+    // query to get all info from table
+    let query = `
+        SELECT
+            r.ride_id,
+            r.title,
+            r.body,
+            r.ride_type,
+            TO_CHAR(r.ride_date, 'MM-DD-YYYY') AS ride_date,
+            r.one_way_two_way,
+            r.pets,
+            r.payment_amount,
+            r.payment_type,
+            TO_CHAR(r.departure_time, 'HH12:MI AM') AS departure_time,
+            r.seats_available,
+            r.destination,
+            r.creator_id,
+            TO_CHAR(r.date_created, 'MM-DD-YYYY') AS date_created,
+            u.name AS creator_name,
+            u.user_id AS creator_username
+        FROM rides r
+        LEFT JOIN users u ON r.creator_id = u.creator_id
+    `;
+
+    // helper filters for filtering query results
+    const params = [];
+    const conditions = [];
+
+    //DUBUG
+    //console.log(searchQuery, location, destination, date, time, availableSeats, maximumCost, paymentMethods);
+
+    // search text (q)
+    if (searchQuery && searchQuery.trim() !== "") {
+        params.push(`%${searchQuery.toLowerCase()}%`);
+        const idx = params.length;
+        conditions.push(
+            `(LOWER(r.title) LIKE $${idx}
+              OR LOWER(r.body) LIKE $${idx}
+              OR LOWER(r.ride_type) LIKE $${idx}
+              OR LOWER(r.destination) LIKE $${idx}
+              OR LOWER(u.name) LIKE $${idx})`
+        );
+    }
+    
+    // location
+    if (location && location.trim() !== "") {
+        params.push(`%${location.toLowerCase()}%`);
+        const idx = params.length;
+        conditions.push(`LOWER(r.destination) LIKE $${idx}`);
+    }
+    
+    // destination
+    if (destination && destination.trim() !== "") {
+        params.push(`%${destination.toLowerCase()}%`);
+        const idx = params.length;
+        conditions.push(`LOWER(r.destination) LIKE $${idx}`);
+    }
+
+    // date
+    if (date && date.trim() !== "") {
+        params.push(date);
+        const idx = params.length;
+        conditions.push(`r.ride_date = $${idx}`);
+    }
+    
+    // time
+    if (time && time.trim() !== "") {
+        const formattedTime = format24to12(time);
+        params.push(formattedTime);
+        const idx = params.length;
+        conditions.push(`r.departure_time = $${idx}`);
+    }
+
+    // min seats avail
+    if (availableSeats !== '') {
+        params.push(availableSeats);
+        const idx = params.length;
+        conditions.push(`r.seats_available >= $${idx}`);
+    }
+
+    // max cost
+    if (maximumCost !== '') {
+        params.push(maximumCost);
+        const idx = params.length;
+        conditions.push(`r.payment_amount <= $${idx}`);
+    }
+
+    const payments = []
+
+    // payment method filter
+    if (paymentMethodsList) {
+        paymentMethodsList.forEach(paymentMethod => {
+            params.push(`%${paymentMethod.toLowerCase()}%`);
+            const idx = params.length;
+            payments.push(`LOWER(r.payment_type) LIKE $${idx}`); 
+        });
+    }
+
+    if (payments.length > 0) {
+        conditions.push(payments.join(" OR "));
     }
 
     // add filters
@@ -209,6 +329,38 @@ app.get("/search", async (req, res) => {
         });
     }
     catch (error) 
+    {
+        console.error("Error loading search:", error.stack);
+        res.status(500).send("Error loading search");
+    }
+});
+
+app.post("/search", async (req, res) => {
+    let paymentMethods = "";
+
+    const __pagename = "Search";
+    const __path = req.route.path;
+
+    if(req.body.cash || req.body.zelle || req.body.venmo || req.body.cashapp || req.body.other) {
+        paymentMethods = (req.body.cash ? req.body.cash + " " : '') 
+                        + (req.body.zelle ? req.body.zelle + " " : '') 
+                        + (req.body.venmo ? req.body.venmo + " " : '') 
+                        + (req.body.cashapp ? req.body.cashapp + " " : '') 
+                        + (req.body.other ? req.body.other + " " : '');
+    }
+
+    try {
+        const result = await searchRides(req.body.query, req.body.location, req.body.destination, req.body.date, req.body.time, req.body.seats, req.body.cost, paymentMethods);
+
+        res.render("search.ejs", {
+            __dirname,
+            __pagename,
+            __path,
+            user: user[0],
+            filtered_rides: result
+        });
+    }
+    catch (error)
     {
         console.error("Error loading search:", error.stack);
         res.status(500).send("Error loading search");
