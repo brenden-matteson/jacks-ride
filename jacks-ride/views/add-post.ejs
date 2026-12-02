@@ -3,10 +3,10 @@
 <script src="/js/form-listener.js" defer></script>
 
 <div class="form-container">
-    <form id="post_offer_form" action="/add-post" method="post">
+    <form id="post_offer_form" action="/add-post" method="post" novalidate>
         <div class="form-group">
             <h3>Select a type</h3>
-            <input type="radio" checked id="offer" name="ride_type" value="offer" required checked>
+            <input type="radio" checked id="offer" name="ride_type" value="offer" required>
             <label for="offer">Ride Offer (You are driving)</label><br>
             <input type="radio" id="request" name="ride_type" value="request" required>
             <label for="request">Ride Request (You are riding)</label>
@@ -42,7 +42,9 @@
         <h3>Additional Ride info</h3>
         <div class="form-group">
             <input type="number" id="amount_requested" name="amount_requested" required 
-            placeholder="Enter requested amount ($)">
+            placeholder="Enter requested amount ($)"
+            min="0"
+            step="0.01">
         </div>
         <div class="form-group">
             <h4 id="payment_method">Choose requested payment method</h4>
@@ -58,14 +60,16 @@
             <label for="payment3">Paypal</label>
             <input type="checkbox" id="payment4" name="payment4" value="CashApp">
             <label for="payment4">CashApp</label>
-            <input type="checkbox" id="payment5" name="payment5" value="Cash_In_Person">
+            <input type="checkbox" id="payment5" name="payment5" value="Cash">
             <label for="payment5">Cash In Person</label>
             <input type="checkbox" id="payment6" name="payment6" value="Other">
             <label for="payment6">Other</label>
+            <input type="checkbox" id="payment_checker" style="display: none;" required>
         </div>
         <div class="form-group" id="seats_available_section">
             <input type="number" id="seats_available" name="seats_available" required 
-            placeholder="How many open seats are available?">
+            placeholder="How many open seats are available?"
+            min="1">
         </div>
         <div class="form-group">
             <input type="radio" id="one-way" name="trip_type" value="One Way" required checked>

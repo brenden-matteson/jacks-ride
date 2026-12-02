@@ -413,9 +413,58 @@ app.post("/add-post", async (req, res) => {
 
     const payment_types = [payment1, payment2, payment3, payment4, payment5, payment6];
     const payments = payment_types.filter(payment => payment != undefined);
+
+    // validate required fields
+    if (
+        !ride_type ||
+        !post_title ||
+        !trip_details ||
+        !depature_date ||
+        !depature_time ||
+        !destination_location ||
+        !trip_type ||
+        !pets_allowed ||
+        amount_requested === undefined || amount_requested === "" ||
+        payments.length === 0
+    ) {
+        return res.status(400).send("Missing required ride fields.");
+    }
+
+    // validate numeric minimums
+    if (Number(amount_requested) < 0) {
+        return res.status(400).send("Amount cannot be negative.");
+    }
+
+    if (ride_type === "offer" && (!vehicle || !seats_available || Number(seats_available) < 1)) {
+        return res.status(400).send("Vehicle and at least 1 open seat are required for a ride offer.");
+    }
+
+    // validate departure date and same-day departure time
+    const now = new Date();
+    const phoenixParts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Phoenix",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    }).formatToParts(now);
+
+    const getPart = (type) => phoenixParts.find(p => p.type === type).value;
+    const todayStr = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+    const currentTimeStr = `${getPart("hour")}:${getPart("minute")}`;
+
+    if (depature_date < todayStr) {
+        return res.status(400).send("Departure date cannot be in the past.");
+    }
+
+    if (depature_date === todayStr && depature_time < currentTimeStr) {
+        return res.status(400).send("Departure time cannot be in the past for today.");
+    }
+
     let vehicle_details = [];
-    if (vehicle)
-    {
+    if (vehicle) {
         vehicle_details = vehicle.split(",");
     }
 
