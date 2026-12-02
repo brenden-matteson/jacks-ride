@@ -29,6 +29,7 @@ form.addEventListener('change', (event) => {
     {
         vehicle_section.style.display = "block";
         vehicle.required = true;
+        vehicle.checked = true;
         payment_method.textContent = "Choose requested payment method(s)";
         amount_requested.placeholder = "Enter requested amount ($)";
         seats_available_section.style.display = "block";
