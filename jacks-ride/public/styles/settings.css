@@ -49,7 +49,7 @@
 }
 
 .settings-section button {
-    background-color: #6b0000;
+    background-color: navy;
     color: #ffd700;
     border: none;
     border-radius: 6px;
@@ -60,7 +60,7 @@
 }
 
 .settings-section button:hover {
-    background-color: #850000;
+    background-color: navy;
 }
 
 .past-rides-container {
