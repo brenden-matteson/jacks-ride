@@ -268,7 +268,6 @@ app.get("/", async (req, res) => {
 // get home page
 app.get("/home", async (req, res) => {
 
-    const __pagename = "JacksRide Feed";
     const __path = req.route.path;
     const filter = req._parsedOriginalUrl.query || "";
 
@@ -279,7 +278,6 @@ app.get("/home", async (req, res) => {
 
         res.render("home.ejs", {
             __dirname,
-            __pagename,
             __path,
             filter_tab: filter,
             filtered_rides,
@@ -295,14 +293,12 @@ app.get("/home", async (req, res) => {
 
 app.get("/:id/ride", async (req, res) => {
 
-    const __pagename = "JacksRide Feed";
     const __path = req.route.path;
     const ride_id = req.params.id;
 
     try {
         res.render("home.ejs", {
             __dirname,
-            __pagename,
             __path,
             user: user[0]
         });
@@ -317,13 +313,11 @@ app.get("/:id/ride", async (req, res) => {
 // get search page
 app.get("/search", async (req, res) => {
 
-    const __pagename = "Search";
     const __path = req.route.path;
 
     try {
         res.render("search.ejs", {
             __dirname,
-            __pagename,
             __path,
             user: user[0]
         });
@@ -338,7 +332,6 @@ app.get("/search", async (req, res) => {
 app.post("/search", async (req, res) => {
     let paymentMethods = "";
 
-    const __pagename = "Search";
     const __path = req.route.path;
 
     if(req.body.cash || req.body.zelle || req.body.venmo || req.body.cashapp || req.body.other) {
@@ -354,7 +347,6 @@ app.post("/search", async (req, res) => {
 
         res.render("search.ejs", {
             __dirname,
-            __pagename,
             __path,
             user: user[0],
             filtered_rides: result
@@ -370,13 +362,11 @@ app.post("/search", async (req, res) => {
 // get new post 
 app.get("/add-post", async (req, res) => {
 
-    const __pagename = "Post a Ride or Request";
     const __path = req.route.path;
 
     try {
         res.render("add-post.ejs", {
             __dirname,
-            __pagename,
             __path,
             user: user[0]
         });
@@ -514,7 +504,6 @@ app.post("/add-post", async (req, res) => {
 // get notifications page
 app.get("/notifications", async (req, res) => {
 
-    const __pagename = "JacksRide Activity";
     const __path = req.route.path;
 
     // DUMMY notifications response
@@ -556,7 +545,6 @@ app.get("/notifications", async (req, res) => {
     try {
         res.render("notifications.ejs", {
             __dirname,
-            __pagename,
             __path,
             user: user[0],
             notifications: notifications,

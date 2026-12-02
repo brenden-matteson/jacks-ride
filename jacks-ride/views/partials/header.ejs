@@ -11,10 +11,10 @@
     <title>JacksRide</title>
 </head>
 <header>
-    <% if (locals.__pagename) { %>
+    <% if (typeof pageName !== 'undefined' && pageName) { %>
         <div class="header-container">
             <div class="header-object">
-                <div><%= __pagename %></div>
+                <div><%= pageName %></div>
                 <div class="header-line"></div>
             </div>
         </div>
