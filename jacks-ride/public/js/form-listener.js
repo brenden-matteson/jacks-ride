@@ -1,8 +1,11 @@
 const form = document.getElementById('post_offer_form');
-const departureDateInput = form.querySelector('input[name="depature_date"]');
-const departureTimeInput = form.querySelector('input[name="depature_time"]');
+const departureDateInput = form.querySelector('input[name="departure_date"]');
+const departureTimeInput = form.querySelector('input[name="departure_time"]');
+const returnDateInput = form.querySelector('input[name="return_departure_date"]');
+const returnTimeInput = form.querySelector('input[name="return_departure_time"]');
+const twoWayRadio = document.getElementById('two-way');
+const returnTripSection = document.getElementById('return_trip_section');
 
-// Dynamic helpers so date/time stay accurate even if the tab stays open
 function getTodayStr() {
   const now = new Date();
   const year = now.getFullYear();
@@ -18,13 +21,21 @@ function getCurrentTimeStr() {
   return `${hours}:${minutes}`;
 }
 
+function isCompleteDate(dateStr) {
+  return /^[1-9]\d{3}-\d{2}-\d{2}$/.test(dateStr);
+}
+
+// Set initial .min once on load (never inside validation while typing)
 departureDateInput.min = getTodayStr();
+returnDateInput.min = getTodayStr();
 
 const customMessages = {
   vehicle: 'Please select a vehicle.',
   destination_location: 'Please enter a destination location (City, State).',
-  depature_date: 'Please select a departure date.',
-  depature_time: 'Please select a departure time.',
+  departure_date: 'Please select a departure date.',
+  departure_time: 'Please select a departure time.',
+  return_departure_date: 'Please select a return departure date.',
+  return_departure_time: 'Please select a return departure time.',
   post_title: 'Please enter a post title.',
   trip_details: 'Please tell others details about your trip.',
   seats_available: 'Please enter the number of open seats.',
@@ -56,10 +67,14 @@ function clearError(field) {
 function validateDepartureDate() {
   clearError(departureDateInput);
   const todayStr = getTodayStr();
-  departureDateInput.min = todayStr;
 
   if (!departureDateInput.value) {
-    showError(departureDateInput, customMessages.depature_date);
+    showError(departureDateInput, customMessages.departure_date);
+    return false;
+  }
+
+  if (!isCompleteDate(departureDateInput.value)) {
+    showError(departureDateInput, 'Please enter a valid 4-digit year.');
     return false;
   }
 
@@ -75,11 +90,10 @@ function validateDepartureTime() {
   clearError(departureTimeInput);
 
   if (!departureTimeInput.value) {
-    showError(departureTimeInput, customMessages.depature_time);
+    showError(departureTimeInput, customMessages.departure_time);
     return false;
   }
 
-  // Only restrict past times if the selected date is today
   if (departureDateInput.value === getTodayStr() && departureTimeInput.value < getCurrentTimeStr()) {
     showError(departureTimeInput, 'Departure time cannot be in the past for today.');
     return false;
@@ -88,17 +102,117 @@ function validateDepartureTime() {
   return true;
 }
 
+function validateReturnDepartureDate() {
+  clearError(returnDateInput);
+  if (!twoWayRadio.checked) return true;
+
+  if (!returnDateInput.value) {
+    showError(returnDateInput, customMessages.return_departure_date);
+    return false;
+  }
+
+  if (!isCompleteDate(returnDateInput.value)) {
+    showError(returnDateInput, 'Please enter a valid 4-digit year.');
+    return false;
+  }
+
+  if (isCompleteDate(departureDateInput.value) && returnDateInput.value < departureDateInput.value) {
+    showError(returnDateInput, 'Return date cannot be before the initial departure date.');
+    return false;
+  }
+
+  if (returnDateInput.value < getTodayStr()) {
+    showError(returnDateInput, 'Return date cannot be in the past.');
+    return false;
+  }
+
+  return true;
+}
+
+function validateReturnDepartureTime() {
+  clearError(returnTimeInput);
+  if (!twoWayRadio.checked) return true;
+
+  if (!returnTimeInput.value) {
+    showError(returnTimeInput, customMessages.return_departure_time);
+    return false;
+  }
+
+  if (
+    departureDateInput.value &&
+    returnDateInput.value === departureDateInput.value &&
+    departureTimeInput.value &&
+    returnTimeInput.value <= departureTimeInput.value
+  ) {
+    showError(returnTimeInput, 'Return time must be after the initial departure time.');
+    return false;
+  }
+
+  if (returnDateInput.value === getTodayStr() && returnTimeInput.value < getCurrentTimeStr()) {
+    showError(returnTimeInput, 'Return time cannot be in the past for today.');
+    return false;
+  }
+
+  return true;
+}
+
+function syncTripTypeState() {
+  if (twoWayRadio.checked) {
+    if (returnTripSection) returnTripSection.style.display = 'block';
+    returnDateInput.required = true;
+    returnTimeInput.required = true;
+    returnDateInput.min = isCompleteDate(departureDateInput.value)
+      ? departureDateInput.value
+      : getTodayStr();
+  } else {
+    if (returnTripSection) returnTripSection.style.display = 'none';
+    returnDateInput.required = false;
+    returnTimeInput.required = false;
+    returnDateInput.value = '';
+    returnTimeInput.value = '';
+    returnDateInput.type = 'text';
+    returnTimeInput.type = 'text';
+    clearError(returnDateInput);
+    clearError(returnTimeInput);
+  }
+}
+
+syncTripTypeState();
+
 form.addEventListener('change', (event) => {
-  if (event.target.name === 'depature_date') {
-    validateDepartureDate();
-    // Re-check time if already filled (e.g., switching date from tomorrow to today clears/triggers time error)
+  if (event.target.name === 'departure_date') {
+    if (validateDepartureDate() && isCompleteDate(departureDateInput.value)) {
+      returnDateInput.min = departureDateInput.value;
+    }
     if (departureTimeInput.value) {
       validateDepartureTime();
     }
+    if (twoWayRadio.checked) {
+      if (returnDateInput.value) validateReturnDepartureDate();
+      if (returnTimeInput.value) validateReturnDepartureTime();
+    }
   }
 
-  if (event.target.name === 'depature_time') {
+  if (event.target.name === 'departure_time') {
     validateDepartureTime();
+    if (twoWayRadio.checked && returnTimeInput.value) {
+      validateReturnDepartureTime();
+    }
+  }
+
+  if (event.target.name === 'return_departure_date') {
+    validateReturnDepartureDate();
+    if (returnTimeInput.value) {
+      validateReturnDepartureTime();
+    }
+  }
+
+  if (event.target.name === 'return_departure_time') {
+    validateReturnDepartureTime();
+  }
+
+  if (event.target.matches('input[type="radio"][name="trip_type"]')) {
+    syncTripTypeState();
   }
 
   if (event.target.matches('input[type="radio"][name="ride_type"]')) {
@@ -154,15 +268,46 @@ form.addEventListener('change', (event) => {
   }
 });
 
-form.addEventListener('input', (event) => {
-  if (event.target.name === 'depature_date') {
+form.addEventListener('focusout', (event) => {
+  if (event.target.name === 'departure_date') {
     validateDepartureDate();
-    if (departureTimeInput.value) validateDepartureTime();
+  } else if (event.target.name === 'departure_time') {
+    validateDepartureTime();
+  } else if (event.target.name === 'return_departure_date') {
+    validateReturnDepartureDate();
+  } else if (event.target.name === 'return_departure_time') {
+    validateReturnDepartureTime();
+  }
+});
+
+form.addEventListener('input', (event) => {
+  if (event.target.name === 'departure_date') {
+    if (isCompleteDate(departureDateInput.value) && departureDateInput.value >= getTodayStr()) {
+      clearError(departureDateInput);
+      if (departureTimeInput.value) validateDepartureTime();
+    }
     return;
   }
 
-  if (event.target.name === 'depature_time') {
+  if (event.target.name === 'return_departure_date') {
+    const minDate = isCompleteDate(departureDateInput.value) ? departureDateInput.value : getTodayStr();
+    if (isCompleteDate(returnDateInput.value) && returnDateInput.value >= minDate) {
+      clearError(returnDateInput);
+      if (returnTimeInput.value) validateReturnDepartureTime();
+    }
+    return;
+  }
+
+  if (event.target.name === 'departure_time') {
     validateDepartureTime();
+    if (twoWayRadio.checked && returnTimeInput.value) {
+      validateReturnDepartureTime();
+    }
+    return;
+  }
+
+  if (event.target.name === 'return_departure_time') {
+    validateReturnDepartureTime();
     return;
   }
 
@@ -180,13 +325,12 @@ form.addEventListener('submit', (event) => {
   const isRequest = document.getElementById('request').checked;
 
   form.querySelectorAll('[required]').forEach((field) => {
-    if (field.name === 'depature_date') {
-      if (!validateDepartureDate()) isValid = false;
-      return;
-    }
-
-    if (field.name === 'depature_time') {
-      if (!validateDepartureTime()) isValid = false;
+    if (
+      field.name === 'departure_date' ||
+      field.name === 'departure_time' ||
+      field.name === 'return_departure_date' ||
+      field.name === 'return_departure_time'
+    ) {
       return;
     }
 
@@ -211,6 +355,14 @@ form.addEventListener('submit', (event) => {
       showError(field, message);
     }
   });
+
+  if (!validateDepartureDate()) isValid = false;
+  if (!validateDepartureTime()) isValid = false;
+
+  if (twoWayRadio.checked) {
+    if (!validateReturnDepartureDate()) isValid = false;
+    if (!validateReturnDepartureTime()) isValid = false;
+  }
 
   if (!isValid) {
     event.preventDefault();

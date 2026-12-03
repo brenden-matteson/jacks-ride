@@ -385,8 +385,8 @@ app.post("/add-post", async (req, res) => {
         ride_type,
         vehicle,
         destination_location,
-        depature_date,
-        depature_time,
+        departure_date,
+        departure_time,
         post_title,
         trip_details,
         amount_requested,
@@ -409,8 +409,8 @@ app.post("/add-post", async (req, res) => {
         !ride_type ||
         !post_title ||
         !trip_details ||
-        !depature_date ||
-        !depature_time ||
+        !departure_date ||
+        !departure_time ||
         !destination_location ||
         !trip_type ||
         !pets_allowed ||
@@ -445,11 +445,11 @@ app.post("/add-post", async (req, res) => {
     const todayStr = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
     const currentTimeStr = `${getPart("hour")}:${getPart("minute")}`;
 
-    if (depature_date < todayStr) {
+    if (departure_date < todayStr) {
         return res.status(400).send("Departure date cannot be in the past.");
     }
 
-    if (depature_date === todayStr && depature_time < currentTimeStr) {
+    if (departure_date === todayStr && departure_time < currentTimeStr) {
         return res.status(400).send("Departure time cannot be in the past for today.");
     }
 
@@ -478,12 +478,12 @@ app.post("/add-post", async (req, res) => {
                 post_title,
                 trip_details,
                 toTitleCase(ride_type),
-                depature_date,
+                departure_date,
                 trip_type,
                 pets_allowed,
                 amount_requested,
                 payments.toLocaleString(),
-                depature_time,
+                departure_time,
                 seats_available || null,
                 destination_location,
                 vehicle_details[0] || null,
