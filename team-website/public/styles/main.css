@@ -25,6 +25,10 @@ body {
     gap: 10px;
 }
 
+.body-object a {
+    text-decoration: underline solid black;
+}
+
 .list {
     max-width: 45%;
     box-sizing: border-box; 
